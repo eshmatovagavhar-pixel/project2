@@ -1,0 +1,2313 @@
+<!DOCTYPE html>
+<html lang="uz" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaUz — Ijtimoiy Tarmoq va Admin Boshqaruvi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Grand+Hotel&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        logo: ['"Grand Hotel"', 'cursive'],
+                    },
+                    colors: {
+                        insta: {
+                            pink: '#E1306C',
+                            purple: '#833AB4',
+                            orange: '#F77737',
+                            yellow: '#FCAF45',
+                            blue: '#0095F6',
+                            blueHover: '#1877F2',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Maxsus skrollbar va animatsiyalar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+
+        /* Hikoya (Story) halqasi */
+        .story-ring {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            padding: 2.5px;
+        }
+
+        .story-ring-seen {
+            background: #dbdbdb;
+            padding: 2px;
+        }
+
+        .dark .story-ring-seen {
+            background: #374151;
+        }
+
+        /* Ikki marta bosganda paydo bo'ladigan yurak animatsiyasi */
+        @keyframes heartBurst {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            15% {
+                transform: scale(1.25);
+                opacity: 1;
+            }
+            30% {
+                transform: scale(0.95);
+                opacity: 1;
+            }
+            45%, 80% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        .animate-heart-burst {
+            animation: heartBurst 0.9s cubic-bezier(0.17, 0.89, 0.32, 1.49) forwards;
+        }
+
+        /* Layk tugmasi animatsiyasi */
+        @keyframes pulseLike {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.3);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .animate-like-btn {
+            animation: pulseLike 0.3s ease-in-out;
+        }
+
+        /* Gorizontal skrollbarni yashirish */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-black dark:text-gray-100 transition-colors duration-200 antialiased selection:bg-insta-pink selection:text-white">
+
+    <!-- Bildirishnoma (Toast) konteyneri -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Asosiy Ilova Konteyneri -->
+    <div id="app" class="min-h-screen flex flex-col md:flex-row">
+
+        <!-- CHAP YON PANEL (DESKTOP SIDEBAR) -->
+        <aside id="left-sidebar" class="hidden md:flex flex-col justify-between w-64 lg:w-72 fixed inset-y-0 left-0 border-r border-gray-200 dark:border-zinc-800 bg-white dark:bg-black px-4 py-6 z-30">
+            <div>
+                <!-- Logo -->
+                <div class="px-3 mb-7 flex items-center justify-between">
+                    <button onclick="switchView('home')" class="flex items-center gap-2.5 text-left focus:outline-none group">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                        </div>
+                        <span class="font-logo text-3xl tracking-wide bg-gradient-to-r from-gray-900 to-gray-700 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">InstaUz</span>
+                    </button>
+                    <button onclick="toggleTheme()" title="Tungi/Kunduzgi rejim" class="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-900 text-gray-600 dark:text-gray-300 transition-colors">
+                        <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                        <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
+                </div>
+
+                <!-- Navigatsiya tugmalari -->
+                <nav class="space-y-1.5" id="desktop-nav">
+                    <button onclick="switchView('home')" data-nav="home" class="nav-btn w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span>Bosh sahifa</span>
+                    </button>
+
+                    <button onclick="switchView('search')" data-nav="search" class="nav-btn w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <span>Qidiruv</span>
+                    </button>
+
+                    <button onclick="switchView('explore')" data-nav="explore" class="nav-btn w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/><circle cx="12" cy="12" r="10"/></svg>
+                        <span>Qiziqarli</span>
+                    </button>
+
+                    <button onclick="switchView('reels')" data-nav="reels" class="nav-btn w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 6 4-6 4Z"/></svg>
+                        <span>Reels</span>
+                    </button>
+
+                    <button onclick="switchView('messages')" data-nav="messages" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <div class="flex items-center gap-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                            <span>Xabarlar</span>
+                        </div>
+                        <span id="unread-msg-badge" class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">2</span>
+                    </button>
+
+                    <button onclick="switchView('notifications')" data-nav="notifications" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <div class="flex items-center gap-4">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                            <span>Bildirishnomalar</span>
+                        </div>
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                    </button>
+
+                    <button onclick="openCreateModal()" class="w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all text-gray-800 dark:text-gray-200">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+                        <span>Yaratish</span>
+                    </button>
+
+                    <button onclick="switchView('profile')" data-nav="profile" class="nav-btn w-full flex items-center gap-4 px-3.5 py-3 rounded-xl text-base font-medium hover:bg-gray-100 dark:hover:bg-zinc-900 transition-all">
+                        <img id="sidebar-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="Profil" class="w-6 h-6 rounded-full object-cover ring-1 ring-gray-300 dark:ring-zinc-700">
+                        <span>Profil</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- ADMIN PANELGA O'TISH TUGMASI -->
+            <div class="pt-4 border-t border-gray-200 dark:border-zinc-800 space-y-2">
+                <button onclick="switchView('admin')" data-nav="admin" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white shadow-lg shadow-purple-500/20 hover:opacity-95 transition-all">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>Admin Boshqaruvi</span>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider bg-white/20 px-1.5 py-0.5 rounded">PRO</span>
+                </button>
+                <p class="text-[11px] text-center text-gray-400 dark:text-zinc-500">InstaUz v4.0 • Yagona Fayl</p>
+            </div>
+        </aside>
+
+        <!-- MOBIL YUQORI HEADER -->
+        <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-black/90 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 px-4 py-2.5 flex items-center justify-between">
+            <button onclick="switchView('home')" class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-white">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+                </div>
+                <span class="font-logo text-2xl">InstaUz</span>
+            </button>
+            <div class="flex items-center gap-2">
+                <button onclick="switchView('admin')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-indigo-600 to-pink-600 text-white flex items-center gap-1 shadow">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Admin
+                </button>
+                <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-900">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>
+                </button>
+                <button onclick="switchView('messages')" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-900 relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ASOSIY KONTENT MAYDONI -->
+        <main class="flex-1 md:ml-64 lg:ml-72 pb-20 md:pb-10 min-h-screen">
+
+            <!-- 1. BOSH SAHIFA (HOME FEED) -->
+            <section id="view-home" class="view-section max-w-5xl mx-auto px-2 sm:px-6 pt-4 md:pt-8">
+                <div class="flex flex-col lg:flex-row justify-center gap-8">
+
+                    <!-- Markaziy Lenta va Hikoyalar -->
+                    <div class="w-full max-w-[600px] mx-auto lg:mx-0">
+
+                        <!-- E'lon / Admin Banneri -->
+                        <div id="feed-announcement-container" class="mb-4"></div>
+
+                        <!-- Hikoyalar (Stories Bar) -->
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-4 mb-6 shadow-sm">
+                            <div id="stories-container" class="flex items-center gap-4 overflow-x-auto no-scrollbar pb-1"></div>
+                        </div>
+
+                        <!-- Postlar Lentasi -->
+                        <div id="feed-posts-container" class="space-y-6"></div>
+                    </div>
+
+                    <!-- O'ng Yon Panel (Tavsiyalar) -->
+                    <div class="hidden lg:block w-80 shrink-0 pt-2">
+                        <div class="sticky top-8 space-y-6">
+                            <div class="flex items-center justify-between">
+                                <div onclick="switchView('profile')" class="flex items-center gap-3 cursor-pointer group">
+                                    <img id="right-profile-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" alt="User" class="w-12 h-12 rounded-full object-cover ring-2 ring-pink-500/30">
+                                    <div>
+                                        <div class="flex items-center gap-1">
+                                            <p id="right-profile-username" class="font-semibold text-sm group-hover:underline">azizbek_uz</p>
+                                            <span id="right-profile-verified"></span>
+                                        </div>
+                                        <p id="right-profile-fullname" class="text-xs text-gray-500 dark:text-zinc-400">Azizbek Karimov</p>
+                                    </div>
+                                </div>
+                                <button onclick="switchView('admin')" class="text-xs font-semibold text-insta-blue hover:text-insta-blueHover">Admin Panel</button>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="text-sm font-semibold text-gray-500 dark:text-zinc-400">Siz uchun tavsiyalar</span>
+                                    <button onclick="switchView('explore')" class="text-xs font-semibold hover:opacity-70">Barchasi</button>
+                                </div>
+                                <div id="suggestions-container" class="space-y-3.5"></div>
+                            </div>
+
+                            <div class="text-[11px] text-gray-400 dark:text-zinc-500 space-y-2 pt-2">
+                                <p class="leading-relaxed">Haqida • Yordam • Matbuot • API • Ish o'rinlari • Maxfiylik • Shartlar • Joylashuvlar • Til: O'zbekcha</p>
+                                <p>© 2026 INSTAUZ O'ZBEKISTON. BARCHA HUQUQLAR HIMOYALANGAN.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- 2. QIDIRUV VA QIZIQARLI (SEARCH & EXPLORE) -->
+            <section id="view-explore" class="view-section hidden max-w-5xl mx-auto px-4 pt-6">
+                <div class="mb-6">
+                    <div class="relative max-w-xl mx-auto">
+                        <svg class="w-5 h-5 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="text" id="explore-search-input" oninput="handleExploreSearch(this.value)" placeholder="Foydalanuvchi, joylashuv yoki heshteg qidirish..." class="w-full pl-12 pr-4 py-3 rounded-2xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-insta-pink text-sm">
+                    </div>
+                    <div id="search-users-results" class="max-w-xl mx-auto mt-3 space-y-2"></div>
+                </div>
+
+                <h2 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <span>Ommabop va Qiziqarli Postlar</span>
+                    <span class="text-xs font-normal px-2 py-0.5 rounded-full bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-400">Trend</span>
+                </h2>
+                <div id="explore-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4"></div>
+            </section>
+
+            <!-- 3. REELS BO'LIMI -->
+            <section id="view-reels" class="view-section hidden max-w-md mx-auto px-2 sm:px-4 pt-4 md:pt-6">
+                <div class="flex items-center justify-between mb-3 px-2">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <span>InstaUz Reels</span>
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                    </h2>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="navigateReel(-1)" title="Oldingi video" class="p-2 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+                        </button>
+                        <button onclick="navigateReel(1)" title="Keyingi video" class="p-2 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="reels-container" class="space-y-6"></div>
+            </section>
+
+            <!-- 4. XABARLAR (DIRECT MESSAGES) -->
+            <section id="view-messages" class="view-section hidden max-w-5xl mx-auto px-2 sm:px-6 pt-4 md:pt-8">
+                <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm h-[calc(100vh-140px)] md:h-[calc(100vh-80px)] flex">
+                    <div class="w-full sm:w-80 border-r border-gray-200 dark:border-zinc-800 flex flex-col" id="chat-list-pane">
+                        <div class="p-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                            <span class="font-bold text-base">Xabarlar (Direct)</span>
+                            <span class="text-xs text-insta-blue font-semibold">Faol</span>
+                        </div>
+                        <div id="chat-users-list" class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-zinc-900"></div>
+                    </div>
+
+                    <div class="hidden sm:flex flex-1 flex-col bg-gray-50/50 dark:bg-zinc-950" id="chat-window-pane">
+                        <div id="chat-header" class="p-4 border-b border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <button onclick="closeMobileChat()" class="sm:hidden p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+                                </button>
+                                <img id="active-chat-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80" class="w-10 h-10 rounded-full object-cover">
+                                <div>
+                                    <p id="active-chat-name" class="font-semibold text-sm">Madina Yusupova</p>
+                                    <p class="text-xs text-green-500 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Hozir onlayn</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="chat-messages-area" class="flex-1 p-4 overflow-y-auto space-y-3"></div>
+
+                        <form onsubmit="sendChatMessage(event)" class="p-3 bg-white dark:bg-zinc-950 border-t border-gray-200 dark:border-zinc-800 flex items-center gap-2">
+                            <input type="text" id="chat-input" placeholder="Xabar yozing..." class="flex-1 px-4 py-2.5 rounded-full bg-gray-100 dark:bg-zinc-900 text-sm focus:outline-none focus:ring-2 focus:ring-insta-blue">
+                            <button type="submit" class="px-5 py-2.5 rounded-full bg-insta-blue hover:bg-insta-blueHover text-white text-sm font-semibold transition-colors">Yuborish</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. BILDIRISHNOMALAR (NOTIFICATIONS) -->
+            <section id="view-notifications" class="view-section hidden max-w-2xl mx-auto px-4 pt-6">
+                <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="text-xl font-bold">Bildirishnomalar</h2>
+                        <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-insta-blue hover:underline">Barchasini o'qilgan deb belgilash</button>
+                    </div>
+                    <div id="notifications-list" class="space-y-4"></div>
+                </div>
+            </section>
+
+            <!-- 6. PROFIL SAHIFASI (PROFILE) -->
+            <section id="view-profile" class="view-section hidden max-w-4xl mx-auto px-4 pt-6 md:pt-10">
+                <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 mb-6 shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-10">
+                        <div class="story-ring rounded-full p-1 shrink-0">
+                            <img id="profile-page-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80" alt="Profil" class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-white dark:border-black">
+                        </div>
+                        <div class="flex-1 text-center sm:text-left">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                                <div class="flex items-center justify-center sm:justify-start gap-1.5">
+                                    <h1 id="profile-page-username" class="text-2xl font-bold">azizbek_uz</h1>
+                                    <span id="profile-page-verified"></span>
+                                </div>
+                                <div class="flex items-center justify-center sm:justify-start gap-2">
+                                    <button onclick="openEditProfileModal()" class="px-4 py-1.5 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-sm font-semibold transition-colors">Profilni tahrirlash</button>
+                                    <button onclick="openCreateModal()" class="px-4 py-1.5 rounded-xl bg-insta-blue hover:bg-insta-blueHover text-white text-sm font-semibold transition-colors">+ Yangi post</button>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-center sm:justify-start gap-6 sm:gap-10 mb-4 text-sm">
+                                <div><span id="profile-posts-count" class="font-bold text-base">0</span> postlar</div>
+                                <div><span id="profile-followers-count" class="font-bold text-base">1,420</span> obunachilar</div>
+                                <div><span id="profile-following-count" class="font-bold text-base">285</span> obunalar</div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <p id="profile-page-fullname" class="font-semibold text-sm">Azizbek Karimov</p>
+                                <p id="profile-page-bio" class="text-sm text-gray-600 dark:text-zinc-300">Toshkent, O'zbekiston 🇺🇿 | Raqamli ijodkor & Dasturchi 💻 | Hayotning eng go'zal lahzalari shu yerda ✨</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-center gap-8 border-b border-gray-200 dark:border-zinc-800 mb-6">
+                    <button onclick="switchProfileTab('posts')" id="tab-profile-posts" class="pb-3 border-b-2 border-gray-900 dark:border-white font-semibold text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
+                        POSTLAR
+                    </button>
+                    <button onclick="switchProfileTab('saved')" id="tab-profile-saved" class="pb-3 border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 font-semibold text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                        SAQLANGANLAR
+                    </button>
+                </div>
+
+                <div id="profile-posts-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4"></div>
+            </section>
+
+            <!-- 7. ADMIN PANEL (ICHKI BOSHQARUV TIZIMI) -->
+            <section id="view-admin" class="view-section hidden max-w-6xl mx-auto px-4 pt-6">
+                <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 text-white rounded-3xl p-6 sm:p-8 mb-6 shadow-xl relative overflow-hidden">
+                    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold mb-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Super Admin Tizimi
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">InstaUz Admin Boshqaruvi</h1>
+                            <p class="text-sm text-indigo-200 mt-1">Foydalanuvchilar, postlar, tasdiqlash belgilari va reklama bannerlarini to'liq nazorat qiling.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors border border-white/15">
+                                Boshlang'ich bazani tiklash
+                            </button>
+                            <button onclick="switchView('home')" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-gray-100 text-xs font-bold transition-colors shadow">
+                                ← Foydalanuvchi lentasiga qaytish
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar mb-6 pb-1">
+                    <button onclick="switchAdminTab('dashboard')" id="admin-tab-dashboard" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap">
+                        📊 Umumiy Statistika
+                    </button>
+                    <button onclick="switchAdminTab('users')" id="admin-tab-users" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 whitespace-nowrap">
+                        👥 Foydalanuvchilar
+                    </button>
+                    <button onclick="switchAdminTab('posts')" id="admin-tab-posts" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 whitespace-nowrap">
+                        🖼️ Postlar Moderatsiyasi
+                    </button>
+                    <button onclick="switchAdminTab('ads')" id="admin-tab-ads" class="admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 whitespace-nowrap">
+                        📢 Reklama va E'lonlar
+                    </button>
+                </div>
+
+                <!-- ADMIN SUB-VIEW 1: DASHBOARD -->
+                <div id="admin-sub-dashboard" class="admin-subview space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-gray-500 uppercase">Jami Foydalanuvchilar</span>
+                                <span class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">👥</span>
+                            </div>
+                            <p id="stat-total-users" class="text-3xl font-extrabold">0</p>
+                            <p class="text-xs text-emerald-500 font-medium mt-1">+14.5% o'tgan haftaga nisbatan</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-gray-500 uppercase">Jami Postlar</span>
+                                <span class="p-2 rounded-xl bg-pink-50 dark:bg-pink-950/50 text-pink-600">📸</span>
+                            </div>
+                            <p id="stat-total-posts" class="text-3xl font-extrabold">0</p>
+                            <p class="text-xs text-emerald-500 font-medium mt-1">+28 ta yangi post bugun</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-gray-500 uppercase">Tasdiqlangan (Verified)</span>
+                                <span class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600">☑️</span>
+                            </div>
+                            <p id="stat-verified-users" class="text-3xl font-extrabold">0</p>
+                            <p class="text-xs text-gray-400 mt-1">Rasmiy akkauntlar soni</p>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-gray-500 uppercase">Faollik Darajasi</span>
+                                <span class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">🔥</span>
+                            </div>
+                            <p id="stat-engagement" class="text-3xl font-extrabold">84.2%</p>
+                            <p class="text-xs text-emerald-500 font-medium mt-1">Yuqori qamrov ko'rsatkichi</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <h3 class="font-bold text-base">Haftalik Faollik Dinamikasi</h3>
+                                    <p class="text-xs text-gray-500">Layklar, izohlar va yangi obunachilar o'sishi</p>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-600">Jonli tahlil</span>
+                            </div>
+                            <div class="h-52 flex items-end justify-between gap-3 pt-4 px-2">
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 55%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Dush</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 70%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Sesh</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 62%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Chor</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 85%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Pay</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 78%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Jum</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-pink-600 to-orange-400 rounded-t-xl transition-all duration-500" style="height: 94%"></div>
+                                    </div>
+                                    <span class="text-xs font-bold text-pink-600">Shan</span>
+                                </div>
+                                <div class="flex-1 flex flex-col items-center gap-2">
+                                    <div class="w-full bg-indigo-100 dark:bg-zinc-800 rounded-t-xl relative h-40 flex items-end overflow-hidden">
+                                        <div class="w-full bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-xl transition-all duration-500" style="height: 88%"></div>
+                                    </div>
+                                    <span class="text-xs font-medium text-gray-500">Yak</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-bold text-base mb-4">So'nggi Admin Harakatlari</h3>
+                                <div id="admin-logs-list" class="space-y-3 text-xs"></div>
+                            </div>
+                            <button onclick="switchAdminTab('users')" class="mt-4 w-full py-2.5 rounded-xl bg-gray-100 dark:bg-zinc-900 hover:bg-gray-200 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors">
+                                Foydalanuvchilarni boshqarish →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN SUB-VIEW 2: USERS -->
+                <div id="admin-sub-users" class="admin-subview hidden space-y-6">
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                        <h3 class="font-bold text-base mb-3">Yangi Foydalanuvchi Qo'shish</h3>
+                        <form onsubmit="adminAddUser(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="new-user-username" required placeholder="Username (masalan: sardor_dev)" class="px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" id="new-user-fullname" required placeholder="To'liq ism (Sardor Aliyev)" class="px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="new-user-verified" class="px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="false">Oddiy akkaunt</option>
+                                <option value="true">Tasdiqlangan (Verified ☑)</option>
+                            </select>
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">
+                                + Foydalanuvchi yaratish
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="p-4 border-b border-gray-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="font-bold text-base">Barcha Foydalanuvchilar Ro'yxati</h3>
+                            <input type="text" id="admin-user-search" oninput="renderAdminUsers()" placeholder="Ism yoki username bo'yicha qidirish..." class="px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-xs w-full sm:w-64 focus:outline-none">
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-50 dark:bg-zinc-900/60 text-xs text-gray-500 uppercase border-b border-gray-200 dark:border-zinc-800">
+                                        <th class="py-3.5 px-4">Foydalanuvchi</th>
+                                        <th class="py-3.5 px-4">Obunachilar</th>
+                                        <th class="py-3.5 px-4">Holati</th>
+                                        <th class="py-3.5 px-4 text-right">Boshqaruv amallari</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-users-tbody" class="divide-y divide-gray-100 dark:divide-zinc-900 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN SUB-VIEW 3: POSTS -->
+                <div id="admin-sub-posts" class="admin-subview hidden space-y-4">
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-base">Lentadagi Barcha Postlar</h3>
+                                <p class="text-xs text-gray-500">Bu yerdan istalgan postni yuqoriga qadashingiz (Pin) yoki o'chirib tashlashingiz mumkin.</p>
+                            </div>
+                        </div>
+                        <div id="admin-posts-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    </div>
+                </div>
+
+                <!-- ADMIN SUB-VIEW 4: ADS -->
+                <div id="admin-sub-ads" class="admin-subview hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+                        <h3 class="font-bold text-base mb-1">Bosh Sahifa E'lon Banneri</h3>
+                        <p class="text-xs text-gray-500 mb-4">Barcha foydalanuvchilar lentasining eng yuqorisida ko'rinadigan muhim xabar.</p>
+                        <form onsubmit="adminSaveAnnouncement(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">E'lon sarlavhasi</label>
+                                <input type="text" id="admin-ann-title" placeholder="Masalan: 🎉 InstaUz yangi funksiyalari ishga tushdi!" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">E'lon matni</label>
+                                <textarea id="admin-ann-text" rows="3" placeholder="Foydalanuvchilar uchun qisqacha xabar..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm"></textarea>
+                            </div>
+                            <div class="flex items-center gap-2 pt-2">
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Bannerni joylash</button>
+                                <button type="button" onclick="adminClearAnnouncement()" class="px-4 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 text-xs font-semibold">Bannerni olib tashlash</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+                        <h3 class="font-bold text-base mb-1">Homiy (Reklama) Posti Yaratish</h3>
+                        <p class="text-xs text-gray-500 mb-4">Lentaga "Reklama" belgisi bilan maxsus tijoriy post qo'shish.</p>
+                        <form onsubmit="adminCreateSponsoredPost(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Brend / Kompaniya nomi</label>
+                                <input type="text" id="ad-brand-name" required placeholder="Masalan: Uzum Market Rasmiy" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Rasm shabloni</label>
+                                <select id="ad-image-preset" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm">
+                                    <option value="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=900&q=80">Maxsus Chegirma va Savdo Banneri</option>
+                                    <option value="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80">Yangi Texnologiyalar va Gadjetlar</option>
+                                    <option value="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80">Mazali Taomlar Yetkazib Berish</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Reklama matni</label>
+                                <input type="text" id="ad-caption" required placeholder="Bugun buyurtma bering va maxsus sovg'aga ega bo'ling!" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-sm">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs font-bold shadow">
+                                + Reklama postini lentaga chiqarish
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- MOBIL PASTKI NAVIGATSIYA PANELI -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white dark:bg-black border-t border-gray-200 dark:border-zinc-800 px-3 py-2 flex items-center justify-around z-30">
+            <button onclick="switchView('home')" class="p-2 text-gray-800 dark:text-gray-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </button>
+            <button onclick="switchView('explore')" class="p-2 text-gray-800 dark:text-gray-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+            <button onclick="openCreateModal()" class="p-2 text-gray-800 dark:text-gray-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+            </button>
+            <button onclick="switchView('reels')" class="p-2 text-gray-800 dark:text-gray-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 8 6 4-6 4Z"/></svg>
+            </button>
+            <button onclick="switchView('profile')" class="p-1.5">
+                <img id="mobile-nav-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" class="w-6 h-6 rounded-full object-cover ring-1 ring-gray-400">
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- ================= MODALLAR ================= -->
+
+    <!-- 1. YANGI POST YARATISH MODALI -->
+    <div id="create-post-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between sticky top-0 bg-white dark:bg-zinc-900 z-10">
+                <h3 class="font-bold text-base">Yangi post yoki video yaratish</h3>
+                <button onclick="closeCreateModal()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="handleCreatePost(event)" class="p-5 space-y-4">
+                <div class="aspect-video w-full rounded-2xl overflow-hidden bg-black relative border border-gray-200 dark:border-zinc-700 flex items-center justify-center">
+                    <img id="create-post-preview-img" src="https://images.unsplash.com/photo-1627814415660-7627f8c9f8b9?auto=format&fit=crop&w=1200&q=85" alt="Preview" class="w-full h-full object-cover">
+                    <video id="create-post-preview-video" class="hidden w-full h-full object-cover" autoplay loop muted playsinline></video>
+                    <span id="create-media-badge" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-sm">📷 Foto</span>
+                </div>
+
+                <div class="p-3.5 rounded-2xl border-2 border-dashed border-gray-300 dark:border-zinc-700 hover:border-insta-pink transition-colors text-center bg-gray-50/50 dark:bg-zinc-800/40">
+                    <label for="create-file-upload" class="cursor-pointer flex flex-col items-center gap-1">
+                        <span class="text-xs font-bold text-insta-blue hover:underline">📁 Qurilmadan haqiqiy rasm yoki MP4 video tanlang</span>
+                        <span class="text-[11px] text-gray-500">JPG, PNG, WEBP yoki MP4 formatlari qo'llab-quvvatlanadi</span>
+                    </label>
+                    <input type="file" id="create-file-upload" accept="image/*,video/*" onchange="handleLocalMediaUpload(this)" class="hidden">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1.5 text-gray-600 dark:text-zinc-400">Yoki tayyor haqiqiy HD rasm/video tanlang:</label>
+                    <select id="create-post-preset" onchange="handlePresetMediaChange(this)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm mb-2">
+                        <option data-type="image" value="https://images.unsplash.com/photo-1627814415660-7627f8c9f8b9?auto=format&fit=crop&w=1200&q=85">📷 Samarqand — Registon Ansambli (Tungi ko'rinish)</option>
+                        <option data-type="video" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4">🎬 HD Video — Tabiat va Sayohat</option>
+                        <option data-type="image" value="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=80">📷 Mazali Taomlar Gastronomiyasi</option>
+                        <option data-type="video" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4">🎬 HD Video — Zamonaviy Shahar Hayoti</option>
+                        <option data-type="image" value="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80">📷 Chimyon Tog'lari Manzarasi</option>
+                        <option data-type="image" value="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80">📷 Dasturchi Ish Stoli (Setup)</option>
+                    </select>
+                    <input type="text" id="create-post-custom-url" oninput="handleCustomUrlInput(this.value)" placeholder="Yoki rasm/MP4 video URL manzilini kiriting..." class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-xs">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1 text-gray-600 dark:text-zinc-400">Izoh (Caption)</label>
+                    <textarea id="create-post-caption" rows="2" required placeholder="Taassurotlaringiz bilan bo'lishing..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-insta-pink"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold mb-1 text-gray-600 dark:text-zinc-400">Joylashuv</label>
+                    <input type="text" id="create-post-location" value="Toshkent, O'zbekiston" placeholder="Shahar yoki joy nomi..." class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm">
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-insta-pink to-insta-purple text-white font-bold text-sm shadow-lg hover:opacity-95 transition-opacity">
+                    Ulashish (Nashr qilish)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. HIKOYA KO'RISH MODALI -->
+    <div id="story-viewer-modal" class="fixed inset-0 z-50 hidden bg-black/95 flex items-center justify-center p-2 sm:p-4">
+        <div class="relative w-full max-w-sm h-[85vh] max-h-[700px] rounded-3xl overflow-hidden bg-zinc-900 shadow-2xl flex flex-col justify-between border border-zinc-800">
+            <div class="p-3 z-20 bg-gradient-to-b from-black/75 to-transparent">
+                <div class="w-full h-1 bg-white/30 rounded-full overflow-hidden mb-3">
+                    <div id="story-progress-bar" class="h-full bg-white w-0 transition-all duration-100 ease-linear"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <img id="story-modal-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" class="w-9 h-9 rounded-full object-cover border border-white/50">
+                        <div>
+                            <p id="story-modal-username" class="text-white text-sm font-semibold"></p>
+                            <p id="story-modal-time" class="text-white/70 text-[11px]">Hozirgina</p>
+                        </div>
+                    </div>
+                    <button onclick="closeStoryModal()" class="text-white/80 hover:text-white p-1.5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <img id="story-modal-image" src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=700&q=80" alt="Story" class="absolute inset-0 w-full h-full object-cover z-10">
+            <video id="story-modal-video" class="hidden absolute inset-0 w-full h-full object-cover z-10" playsinline loop muted></video>
+
+            <div class="p-4 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent space-y-3">
+                <p id="story-modal-caption" class="text-white text-sm font-medium text-center drop-shadow"></p>
+                <form onsubmit="sendStoryReply(event)" class="flex items-center gap-2">
+                    <input type="text" id="story-reply-input" placeholder="Hikoyaga javob yozish..." class="flex-1 px-4 py-2.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white placeholder-white/70 text-xs focus:outline-none">
+                    <button type="submit" class="p-2.5 rounded-full bg-insta-pink text-white">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. PROFILNI TAHRIRLASH MODALI -->
+    <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                <h3 class="font-bold text-base">Profilni tahrirlash</h3>
+                <button onclick="closeEditProfileModal()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <form onsubmit="saveProfileChanges(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">To'liq ism</label>
+                    <input type="text" id="edit-fullname" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Foydalanuvchi nomi (Username)</label>
+                    <input type="text" id="edit-username" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">Bio (O'zingiz haqingizda)</label>
+                    <textarea id="edit-bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-insta-blue hover:bg-insta-blueHover text-white font-semibold text-sm">
+                    Saqlash
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Ichki db.json ma'lumotlar bazasi -->
+    <script type="application/json" id="embedded-db-json">
+    {
+      "currentUser": {
+        "id": "u1",
+        "username": "azizbek_uz",
+        "fullName": "Azizbek Karimov",
+        "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
+        "bio": "Toshkent, O'zbekiston 🇺🇿 | Raqamli ijodkor & Dasturchi 💻 | Hayotning eng go'zal lahzalari shu yerda ✨",
+        "verified": true,
+        "banned": false,
+        "followers": 1420,
+        "following": 285
+      },
+      "users": [
+        {
+          "id": "u1",
+          "username": "azizbek_uz",
+          "fullName": "Azizbek Karimov",
+          "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
+          "verified": true,
+          "banned": false,
+          "followers": 1420,
+          "isFollowing": false
+        },
+        {
+          "id": "u2",
+          "username": "madina_style",
+          "fullName": "Madina Yusupova",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+          "verified": true,
+          "banned": false,
+          "followers": 18500,
+          "isFollowing": true
+        },
+        {
+          "id": "u3",
+          "username": "samarqand_travel",
+          "fullName": "Samarqand Sayohat",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80",
+          "verified": true,
+          "banned": false,
+          "followers": 42300,
+          "isFollowing": true
+        },
+        {
+          "id": "u4",
+          "username": "jasur_tech",
+          "fullName": "Jasurbek Rahimov",
+          "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=300&q=80",
+          "verified": false,
+          "banned": false,
+          "followers": 3290,
+          "isFollowing": false
+        },
+        {
+          "id": "u5",
+          "username": "nilufar_art",
+          "fullName": "Nilufar Alimova",
+          "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80",
+          "verified": false,
+          "banned": false,
+          "followers": 890,
+          "isFollowing": false
+        },
+        {
+          "id": "u6",
+          "username": "toshkent_food",
+          "fullName": "Toshkent Taomlari",
+          "avatar": "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=300&q=80",
+          "verified": true,
+          "banned": false,
+          "followers": 65100,
+          "isFollowing": false
+        }
+      ],
+      "stories": [
+        {
+          "id": "s1",
+          "userId": "u1",
+          "username": "Sizning hikoyangiz",
+          "avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+          "mediaType": "image",
+          "image": "https://images.unsplash.com/photo-1514924013411-cbf25faa35bb?auto=format&fit=crop&w=700&q=80",
+          "caption": "Toshkent tongi juda go'zal boshlandi! ☀️",
+          "seen": false
+        },
+        {
+          "id": "s2",
+          "userId": "u2",
+          "username": "madina_style",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+          "mediaType": "video",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4",
+          "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=700&q=80",
+          "caption": "Yangi kolleksiya suratga olish jarayoni 🎬✨",
+          "seen": false
+        },
+        {
+          "id": "s3",
+          "userId": "u3",
+          "username": "samarqand_travel",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+          "mediaType": "image",
+          "image": "https://images.unsplash.com/photo-1627814415660-7627f8c9f8b9?auto=format&fit=crop&w=1200&q=85",
+          "caption": "Registon maydonidagi tungi chiroqlar 🇺🇿",
+          "seen": false
+        },
+        {
+          "id": "s4",
+          "userId": "u6",
+          "username": "toshkent_food",
+          "avatar": "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=200&q=80",
+          "mediaType": "image",
+          "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=700&q=80",
+          "caption": "Issiq taomlar tayyor! Tushlikka marhamat 😋",
+          "seen": false
+        },
+        {
+          "id": "s5",
+          "userId": "u4",
+          "username": "jasur_tech",
+          "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+          "mediaType": "video",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+          "image": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=700&q=80",
+          "caption": "Yangi loyiha ustida ishlayapmiz 💻🔥",
+          "seen": true
+        }
+      ],
+      "posts": [
+        {
+          "id": "p1",
+          "userId": "u3",
+          "location": "Registon, Samarqand",
+          "mediaType": "image",
+          "image": "https://images.unsplash.com/photo-1627814415660-7627f8c9f8b9?auto=format&fit=crop&w=1200&q=85",
+          "caption": "Tarix va zamonaviylik uyg'unligi! Samarqandning har bir gumbazi va naqshi o'zgacha bir mo'jiza. Siz oxirgi marta qachon tashrif buyurgansiz? ✨🇺🇿",
+          "likes": 1842,
+          "liked": false,
+          "saved": false,
+          "pinned": false,
+          "isSponsored": false,
+          "timeAgo": "2 soat oldin",
+          "comments": [
+            { "username": "madina_style", "text": "Juda ham chiroyli kadr! ❤️" },
+            { "username": "azizbek_uz", "text": "O'tgan oy borgan edim, taassurotlar bir olam!" }
+          ]
+        },
+        {
+          "id": "p2",
+          "userId": "u2",
+          "location": "Toshkent City, O'zbekiston",
+          "mediaType": "video",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+          "image": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1000&q=80",
+          "caption": "Tabiat qo'ynidagi eng unutilmas lahzalar! Video ustiga bosib ovozini yoqishingiz mumkin 🔊🌿✨",
+          "likes": 2390,
+          "liked": true,
+          "saved": true,
+          "pinned": false,
+          "isSponsored": false,
+          "timeAgo": "4 soat oldin",
+          "comments": [
+            { "username": "nilufar_art", "text": "Sifatiga gap yo'q! 😍" }
+          ]
+        },
+        {
+          "id": "p3",
+          "userId": "u6",
+          "location": "Milliy Taomlar Markazi, Toshkent",
+          "mediaType": "image",
+          "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1000&q=85",
+          "caption": "Haqiqiy o'zbekona mehmondo'stlik va shohona dasturxon! Do'stlaringizni belgilang 👇🍛🔥",
+          "likes": 3120,
+          "liked": false,
+          "saved": false,
+          "pinned": false,
+          "isSponsored": false,
+          "timeAgo": "6 soat oldin",
+          "comments": [
+            { "username": "jasur_tech", "text": "Ishtahani ochib yubordingiz-ku! 😋" }
+          ]
+        },
+        {
+          "id": "p4",
+          "userId": "u1",
+          "location": "Chimyon Tog'lari, Bo'stonliq",
+          "mediaType": "video",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+          "image": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80",
+          "caption": "Dam olish kunlaridan maxsus video lavha! Tog' havosi va ajoyib kayfiyat 🏔️🎥",
+          "likes": 945,
+          "liked": false,
+          "saved": false,
+          "pinned": false,
+          "isSponsored": false,
+          "timeAgo": "1 kun oldin",
+          "comments": []
+        }
+      ],
+      "reels": [
+        {
+          "id": "r1",
+          "username": "samarqand_travel",
+          "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+          "title": "Tabiat mo'jizalari va sayohat zavqi — HD kadrlar 🏔️✨",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+          "likes": 14250,
+          "liked": false,
+          "comments": [
+            { "username": "azizbek_uz", "text": "Ajoyib video!" },
+            { "username": "madina_style", "text": "Juda chiroyli olingan ❤️" }
+          ]
+        },
+        {
+          "id": "r2",
+          "username": "jasur_tech",
+          "avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
+          "title": "Zamonaviy texnologiyalar va dinamik hayot tarzi 🚀🔥",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+          "likes": 29810,
+          "liked": true,
+          "comments": [
+            { "username": "nilufar_art", "text": "Zo'r chiqibdi 👏" }
+          ]
+        },
+        {
+          "id": "r3",
+          "username": "madina_style",
+          "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+          "title": "Quvonchli lahzalar va yorqin xotiralar 🌸🎬",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4",
+          "likes": 8430,
+          "liked": false,
+          "comments": []
+        },
+        {
+          "id": "r4",
+          "username": "toshkent_food",
+          "avatar": "https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=200&q=80",
+          "title": "Do'stlar davrasida unutilmas kun! 🎉🥳",
+          "video": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+          "likes": 11200,
+          "liked": false,
+          "comments": []
+        }
+      ],
+      "chats": {
+        "u2": [
+          { "sender": "them", "text": "Salom Azizbek! Yangi loyiha qanday ketmoqda? 😊", "time": "14:20" },
+          { "sender": "me", "text": "Salom Madina! Endi hamma narsa bitta faylda jamlandi 🚀", "time": "14:22" },
+          { "sender": "them", "text": "Zo'r-ku! Juda qulay bo'libdi 👏", "time": "14:25" }
+        ],
+        "u3": [
+          { "sender": "them", "text": "Assalomu alaykum! Samarqandga safar rejalashtiryapsizmi?", "time": "Kecha" }
+        ],
+        "u4": [
+          { "sender": "them", "text": "Admin paneldagi statistika juda qulay ishlar ekan!", "time": "11:05" }
+        ]
+      },
+      "notifications": [
+        { "id": "n1", "text": "<b>madina_style</b> sizning video postingizga layk bosdi ❤️", "time": "12 daqiqa oldin", "unread": true },
+        { "id": "n2", "text": "<b>samarqand_travel</b> sizga obuna bo'ldi 👤", "time": "1 soat oldin", "unread": true },
+        { "id": "n3", "text": "<b>jasur_tech</b> izoh qoldirdi: \"Juda zo'r chiqibdi!\" 💬", "time": "3 soat oldin", "unread": false },
+        { "id": "n4", "text": "Admin tizimi: Sizning akkauntingizga rasmiy tasdiqlash belgisi berildi ☑️", "time": "1 kun oldin", "unread": false }
+      ],
+      "announcement": {
+        "active": true,
+        "title": "🎉 InstaUz Yagona Fayl Tizimida!",
+        "text": "Barcha postlar, videolar, hikoyalar va Admin boshqaruvi bitta mustaqil faylda to'liq ishlamoqda."
+      },
+      "adminLogs": [
+        { "text": "Ichki ma'lumotlar bazasi muvaffaqiyatli yuklandi", "time": "Hozirgina" },
+        { "text": "azizbek_uz akkaunti tasdiqlandi", "time": "10 daqiqa oldin" }
+      ]
+    }
+    </script>
+
+    <!-- ================= ASOSIY JAVASCRIPT MANTIQI ================= -->
+    <script>
+        const STORAGE_KEY = 'instauz_state_v6_singlefile';
+        const FALLBACK_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
+        const FALLBACK_PHOTO = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80';
+        const SAMARQAND_NIGHT_PHOTO = 'https://images.unsplash.com/photo-1627814415660-7627f8c9f8b9?auto=format&fit=crop&w=1200&q=85';
+
+        const REAL_AVATARS = [
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
+            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80',
+            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80'
+        ];
+
+        function loadEmbeddedDatabase() {
+            const rawJson = document.getElementById('embedded-db-json')?.textContent;
+            if (!rawJson) return null;
+            try {
+                return JSON.parse(rawJson);
+            } catch (err) {
+                console.error("Ichki ma'lumotlar bazasini o'qishda xatolik:", err);
+                return null;
+            }
+        }
+
+        let appState = loadEmbeddedDatabase() || {};
+        let activeProfileTab = 'posts';
+        let activeChatUserId = 'u2';
+        let storyTimer = null;
+        let currentReelIndex = 0;
+        let reelsMuted = true;
+        let uploadedMediaState = {
+            type: 'image',
+            url: SAMARQAND_NIGHT_PHOTO
+        };
+
+        function isValidState(data) {
+            return Boolean(
+                data &&
+                typeof data === 'object' &&
+                Array.isArray(data.stories) &&
+                data.stories.length > 0 &&
+                Array.isArray(data.posts) &&
+                data.posts.length > 0 &&
+                Array.isArray(data.users) &&
+                data.currentUser
+            );
+        }
+
+        function initDatabase() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (isValidState(parsed)) {
+                        appState = parsed;
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("LocalStorage ma'lumotlari buzilgan:", e);
+                }
+            }
+
+            const freshDb = loadEmbeddedDatabase();
+            if (isValidState(freshDb)) {
+                appState = freshDb;
+                saveState();
+            }
+        }
+
+        function saveState() {
+            if (!isValidState(appState)) return;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Saqlashda xatolik:', e);
+            }
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEY);
+            const freshDb = loadEmbeddedDatabase();
+            if (isValidState(freshDb)) {
+                appState = freshDb;
+                saveState();
+            }
+            renderAll();
+            showToast("Boshlang'ich ma'lumotlar qayta tiklandi!", 'success');
+        }
+
+        // ================= YORDAMCHI FUNKSIYALAR =================
+        function getUserById(id) {
+            return appState.users.find(u => u.id === id) || {
+                id: 'unknown',
+                username: 'foydalanuvchi',
+                fullName: 'InstaUz Foydalanuvchisi',
+                avatar: FALLBACK_AVATAR,
+                verified: false,
+                banned: false
+            };
+        }
+
+        function getVerifiedBadgeSVG(size = 'w-4 h-4') {
+            return `<svg class="${size} text-insta-blue inline-block shrink-0" viewBox="0 0 24 24" fill="currentColor" title="Tasdiqlangan akkaunt"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-zinc-900 dark:bg-white dark:text-zinc-900';
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function addAdminLog(text) {
+            appState.adminLogs.unshift({ text, time: 'Hozirgina' });
+            if (appState.adminLogs.length > 8) appState.adminLogs.pop();
+        }
+
+        // ================= MAVZU (DARK / LIGHT MODE) =================
+        function toggleTheme() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+            localStorage.setItem('instauz_theme', isDark ? 'dark' : 'light');
+        }
+
+        if (localStorage.getItem('instauz_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+
+        // ================= NAVIGATSIYA =================
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+
+            const targetId = viewName === 'search' ? 'view-explore' : `view-${viewName}`;
+            const targetEl = document.getElementById(targetId);
+            if (targetEl) targetEl.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === viewName && viewName !== 'admin') {
+                    btn.classList.add('bg-gray-100', 'dark:bg-zinc-900', 'font-bold');
+                } else if (btn.dataset.nav !== 'admin') {
+                    btn.classList.remove('bg-gray-100', 'dark:bg-zinc-900', 'font-bold');
+                }
+            });
+
+            if (viewName === 'admin') {
+                renderAdminAll();
+            } else if (viewName === 'profile') {
+                renderProfile();
+            } else if (viewName === 'explore' || viewName === 'search') {
+                renderExplore();
+            } else if (viewName === 'reels') {
+                renderReels();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ================= HIKOYALAR (STORIES) =================
+        function renderStories() {
+            const container = document.getElementById('stories-container');
+            if (!container) return;
+            container.innerHTML = appState.stories.map(story => {
+                const ringClass = story.seen ? 'story-ring-seen' : 'story-ring';
+                const videoBadge = story.mediaType === 'video' ? `<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-insta-pink text-white text-[9px] flex items-center justify-center ring-2 ring-white dark:ring-black">▶</span>` : '';
+                return `
+                    <button onclick="openStoryModal('${story.id}')" class="flex flex-col items-center gap-1.5 shrink-0 w-18 group focus:outline-none">
+                        <div class="${ringClass} rounded-full transition-transform group-hover:scale-105 relative">
+                            <div class="bg-white dark:bg-black p-0.5 rounded-full">
+                                <img src="${story.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" alt="${story.username}" class="w-14 h-14 rounded-full object-cover">
+                            </div>
+                            ${videoBadge}
+                        </div>
+                        <span class="text-xs text-gray-700 dark:text-zinc-300 truncate w-16 text-center">${story.username}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function openStoryModal(storyId) {
+            const story = appState.stories.find(s => s.id === storyId);
+            if (!story) return;
+
+            story.seen = true;
+            saveState();
+            renderStories();
+
+            document.getElementById('story-modal-avatar').src = story.avatar;
+            document.getElementById('story-modal-username').textContent = story.username;
+            document.getElementById('story-modal-caption').textContent = story.caption;
+
+            const imgEl = document.getElementById('story-modal-image');
+            const vidEl = document.getElementById('story-modal-video');
+
+            if (story.mediaType === 'video' && story.video) {
+                imgEl.classList.add('hidden');
+                vidEl.classList.remove('hidden');
+                vidEl.src = story.video;
+                vidEl.muted = false;
+                vidEl.play().catch(() => {
+                    vidEl.muted = true;
+                    vidEl.play();
+                });
+            } else {
+                vidEl.pause();
+                vidEl.classList.add('hidden');
+                imgEl.classList.remove('hidden');
+                imgEl.src = story.image || FALLBACK_PHOTO;
+            }
+
+            const modal = document.getElementById('story-viewer-modal');
+            modal.classList.remove('hidden');
+
+            const bar = document.getElementById('story-progress-bar');
+            bar.style.width = '0%';
+            clearInterval(storyTimer);
+            let width = 0;
+            storyTimer = setInterval(() => {
+                width += 1.5;
+                bar.style.width = width + '%';
+                if (width >= 100) {
+                    closeStoryModal();
+                }
+            }, 100);
+        }
+
+        function closeStoryModal() {
+            clearInterval(storyTimer);
+            const vidEl = document.getElementById('story-modal-video');
+            vidEl.pause();
+            vidEl.removeAttribute('src');
+            document.getElementById('story-viewer-modal').classList.add('hidden');
+        }
+
+        function sendStoryReply(e) {
+            e.preventDefault();
+            const input = document.getElementById('story-reply-input');
+            if (!input.value.trim()) return;
+            showToast('Hikoyaga javobingiz yuborildi! ✉️', 'success');
+            input.value = '';
+            closeStoryModal();
+        }
+
+        // ================= BOSH SAHIFA LENTASI (FEED) =================
+        function renderAnnouncementBanner() {
+            const container = document.getElementById('feed-announcement-container');
+            if (!container) return;
+            if (!appState.announcement || !appState.announcement.active) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = `
+                <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white rounded-2xl p-4 shadow-md flex items-start justify-between gap-3">
+                    <div>
+                        <h4 class="font-bold text-sm">${appState.announcement.title}</h4>
+                        <p class="text-xs text-white/90 mt-0.5 leading-relaxed">${appState.announcement.text}</p>
+                    </div>
+                    <button onclick="dismissAnnouncement()" class="text-white/70 hover:text-white p-1 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+            `;
+        }
+
+        function dismissAnnouncement() {
+            appState.announcement.active = false;
+            saveState();
+            renderAnnouncementBanner();
+        }
+
+        function renderFeed() {
+            const container = document.getElementById('feed-posts-container');
+            if (!container) return;
+
+            const visiblePosts = appState.posts
+                .filter(post => {
+                    if (post.isSponsored) return true;
+                    const author = getUserById(post.userId);
+                    return !author.banned;
+                })
+                .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+            if (visiblePosts.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl p-10 text-center">
+                        <p class="text-gray-500 text-sm">Hozircha ko'rsatish uchun postlar yo'q. Yangi post yarating!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = visiblePosts.map(post => {
+                const author = post.isSponsored
+                    ? { username: post.brandName || 'Hamkor', avatar: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=200&q=80', verified: true }
+                    : getUserById(post.userId);
+
+                const verifiedIcon = author.verified ? getVerifiedBadgeSVG('w-4 h-4') : '';
+                const pinnedBadge = post.pinned ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">📌 Qadalgan</span>` : '';
+                const sponsoredSub = post.isSponsored ? `<span class="text-[11px] font-medium text-gray-400">Reklama • Homiy</span>` : `<span class="text-xs text-gray-500 dark:text-zinc-400">${post.location || ''}</span>`;
+
+                const isVideo = post.mediaType === 'video' && post.video;
+                const mediaContent = isVideo
+                    ? `
+                        <div class="relative w-full bg-black">
+                            <video id="feed-video-${post.id}" src="${post.video}" poster="${post.image || ''}" class="w-full max-h-[560px] object-cover" autoplay loop muted playsinline onclick="toggleFeedVideoSound('${post.id}')"></video>
+                            <button type="button" onclick="event.stopPropagation(); toggleFeedVideoSound('${post.id}')" id="mute-btn-${post.id}" class="absolute bottom-3.5 right-3.5 px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 text-white text-xs font-semibold backdrop-blur-md flex items-center gap-1.5 transition-all">
+                                <span>🔇 Ovozni yoqish</span>
+                            </button>
+                            <span class="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-full bg-black/50 text-white text-[11px] font-semibold backdrop-blur-sm">🎬 HD Video</span>
+                        </div>
+                    `
+                    : `<img src="${post.image}" alt="Post" class="w-full max-h-[560px] object-cover" onerror="this.src='${FALLBACK_PHOTO}'">`;
+
+                return `
+                    <article class="bg-white dark:bg-zinc-950 border border-gray-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm transition-all">
+                        <div class="px-4 py-3 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="story-ring rounded-full p-[2px]">
+                                    <img src="${author.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" alt="${author.username}" class="w-9 h-9 rounded-full object-cover border-2 border-white dark:border-black">
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-semibold text-sm hover:opacity-75 cursor-pointer">${author.username}</span>
+                                        ${verifiedIcon}
+                                        ${pinnedBadge}
+                                    </div>
+                                    ${sponsoredSub}
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-400">${post.timeAgo}</span>
+                        </div>
+
+                        <div ondblclick="handleDoubleClickLike('${post.id}', this)" class="relative bg-gray-100 dark:bg-zinc-900 select-none cursor-pointer overflow-hidden">
+                            ${mediaContent}
+                            <div class="heart-overlay pointer-events-none absolute inset-0 flex items-center justify-center opacity-0">
+                                <svg class="w-24 h-24 text-white drop-shadow-2xl" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                            </div>
+                        </div>
+
+                        <div class="p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-4">
+                                    <button onclick="toggleLike('${post.id}')" class="focus:outline-none transition-transform active:scale-125 ${post.liked ? 'text-red-500 animate-like-btn' : 'text-gray-800 dark:text-gray-200 hover:opacity-70'}">
+                                        <svg class="w-7 h-7" fill="${post.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                                    </button>
+                                    <button onclick="document.getElementById('comment-input-${post.id}').focus()" class="text-gray-800 dark:text-gray-200 hover:opacity-70">
+                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                    </button>
+                                    <button onclick="sharePost('${author.username}')" class="text-gray-800 dark:text-gray-200 hover:opacity-70">
+                                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                    </button>
+                                </div>
+                                <button onclick="toggleSave('${post.id}')" class="text-gray-800 dark:text-gray-200 hover:opacity-70">
+                                    <svg class="w-7 h-7" fill="${post.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                                </button>
+                            </div>
+
+                            <p class="font-bold text-sm mb-1.5">${post.likes.toLocaleString()} ta layk</p>
+
+                            <p class="text-sm leading-relaxed mb-2">
+                                <span class="font-semibold mr-1.5">${author.username}</span>
+                                <span class="text-gray-800 dark:text-zinc-200">${post.caption}</span>
+                            </p>
+
+                            <div class="space-y-1 mb-3">
+                                ${post.comments.map(c => `
+                                    <p class="text-xs text-gray-700 dark:text-zinc-300">
+                                        <span class="font-semibold mr-1">${c.username}</span> ${c.text}
+                                    </p>
+                                `).join('')}
+                            </div>
+
+                            <form onsubmit="addComment(event, '${post.id}')" class="pt-2.5 border-t border-gray-100 dark:border-zinc-900 flex items-center gap-2">
+                                <input type="text" id="comment-input-${post.id}" placeholder="Izoh qo'shing..." class="flex-1 bg-transparent text-xs focus:outline-none">
+                                <button type="submit" class="text-xs font-bold text-insta-blue hover:text-insta-blueHover">Joylashtirish</button>
+                            </form>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function toggleLike(postId) {
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.liked = !post.liked;
+            post.likes += post.liked ? 1 : -1;
+            saveState();
+            renderFeed();
+        }
+
+        function handleDoubleClickLike(postId, containerEl) {
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            if (!post.liked) {
+                post.liked = true;
+                post.likes += 1;
+                saveState();
+                renderFeed();
+            }
+            const heart = containerEl.querySelector('.heart-overlay');
+            if (heart) {
+                heart.classList.remove('animate-heart-burst');
+                void heart.offsetWidth;
+                heart.classList.add('animate-heart-burst');
+            }
+        }
+
+        function toggleSave(postId) {
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.saved = !post.saved;
+            saveState();
+            renderFeed();
+            renderProfileGrid();
+            showToast(post.saved ? "Post saqlanganlarga qo'shildi 🔖" : 'Saqlanganlardan olib tashlandi');
+        }
+
+        function addComment(e, postId) {
+            e.preventDefault();
+            const input = document.getElementById(`comment-input-${postId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.comments.push({
+                username: appState.currentUser.username,
+                text
+            });
+            saveState();
+            renderFeed();
+            showToast('Izohingiz joylashtirildi 💬');
+        }
+
+        function toggleFeedVideoSound(postId) {
+            const video = document.getElementById(`feed-video-${postId}`);
+            const btn = document.getElementById(`mute-btn-${postId}`);
+            if (!video) return;
+            video.muted = !video.muted;
+            if (video.paused) video.play();
+            if (btn) {
+                btn.innerHTML = video.muted ? '<span>🔇 Ovozni yoqish</span>' : '<span>🔊 Ovoz yoqilgan</span>';
+            }
+        }
+
+        function sharePost(username) {
+            showToast(`@${username} postining ichki havolasi nusxalandi! 🔗`, 'success');
+        }
+
+        // ================= TAVSIYALAR =================
+        function renderSuggestions() {
+            const container = document.getElementById('suggestions-container');
+            if (!container) return;
+            const suggested = appState.users.filter(u => u.id !== appState.currentUser.id && !u.banned).slice(0, 4);
+
+            container.innerHTML = suggested.map(user => `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <img src="${user.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" alt="${user.username}" class="w-9 h-9 rounded-full object-cover">
+                        <div>
+                            <div class="flex items-center gap-1">
+                                <p class="text-xs font-semibold">${user.username}</p>
+                                ${user.verified ? getVerifiedBadgeSVG('w-3.5 h-3.5') : ''}
+                            </div>
+                            <p class="text-[11px] text-gray-400">${user.fullName}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleFollow('${user.id}')" class="text-xs font-semibold ${user.isFollowing ? 'text-gray-500 dark:text-zinc-400' : 'text-insta-blue hover:text-insta-blueHover'}">
+                        ${user.isFollowing ? "Obuna bo'lingan" : "Obuna bo'lish"}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleFollow(userId) {
+            const user = appState.users.find(u => u.id === userId);
+            if (!user) return;
+            user.isFollowing = !user.isFollowing;
+            user.followers += user.isFollowing ? 1 : -1;
+            appState.currentUser.following += user.isFollowing ? 1 : -1;
+            saveState();
+            renderSuggestions();
+            renderProfileHeader();
+            showToast(user.isFollowing ? `@${user.username} ga obuna bo'ldingiz` : `Obuna bekor qilindi`);
+        }
+
+        // ================= YANGI POST YARATISH =================
+        function openCreateModal() {
+            document.getElementById('create-post-modal').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            const vid = document.getElementById('create-post-preview-video');
+            vid.pause();
+            document.getElementById('create-post-modal').classList.add('hidden');
+        }
+
+        function updateMediaPreviewUI(type, url) {
+            uploadedMediaState = { type, url };
+            const imgEl = document.getElementById('create-post-preview-img');
+            const vidEl = document.getElementById('create-post-preview-video');
+            const badge = document.getElementById('create-media-badge');
+
+            if (type === 'video') {
+                imgEl.classList.add('hidden');
+                vidEl.classList.remove('hidden');
+                vidEl.src = url;
+                vidEl.play().catch(() => {});
+                badge.textContent = '🎬 HD Video';
+            } else {
+                vidEl.pause();
+                vidEl.classList.add('hidden');
+                imgEl.classList.remove('hidden');
+                imgEl.src = url;
+                badge.textContent = '📷 Foto';
+            }
+        }
+
+        function handlePresetMediaChange(selectEl) {
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            const type = selectedOption.getAttribute('data-type') || 'image';
+            updateMediaPreviewUI(type, selectEl.value);
+        }
+
+        function handleCustomUrlInput(url) {
+            const cleanUrl = url.trim();
+            if (!cleanUrl) return;
+            const isVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(cleanUrl);
+            updateMediaPreviewUI(isVideo ? 'video' : 'image', cleanUrl);
+        }
+
+        function handleLocalMediaUpload(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const objectUrl = URL.createObjectURL(file);
+            const isVideo = file.type.startsWith('video/');
+            updateMediaPreviewUI(isVideo ? 'video' : 'image', objectUrl);
+            showToast(`${isVideo ? 'Video' : 'Rasm'} fayli yuklandi: ${file.name}`, 'success');
+        }
+
+        function handleCreatePost(e) {
+            e.preventDefault();
+            const caption = document.getElementById('create-post-caption').value.trim();
+            const location = document.getElementById('create-post-location').value.trim();
+
+            const isVideo = uploadedMediaState.type === 'video';
+            const newPost = {
+                id: 'p_' + Date.now(),
+                userId: appState.currentUser.id,
+                location: location || "O'zbekiston",
+                mediaType: isVideo ? 'video' : 'image',
+                image: isVideo ? FALLBACK_PHOTO : uploadedMediaState.url,
+                video: isVideo ? uploadedMediaState.url : '',
+                caption,
+                likes: 1,
+                liked: true,
+                saved: false,
+                pinned: false,
+                isSponsored: false,
+                timeAgo: 'Hozirgina',
+                comments: []
+            };
+
+            appState.posts.unshift(newPost);
+            saveState();
+
+            document.getElementById('create-post-caption').value = '';
+            document.getElementById('create-post-custom-url').value = '';
+            closeCreateModal();
+            renderAll();
+            switchView('home');
+            showToast('Yangi postingiz muvaffaqiyatli joylashtirildi! 🎉', 'success');
+        }
+
+        // ================= QIDIRUV VA QIZIQARLI =================
+        function renderExplore() {
+            const grid = document.getElementById('explore-grid');
+            if (!grid) return;
+            const visiblePosts = appState.posts.filter(p => p.isSponsored || !getUserById(p.userId).banned);
+
+            grid.innerHTML = visiblePosts.map(post => {
+                const isVideo = post.mediaType === 'video' && post.video;
+                return `
+                    <div class="aspect-square rounded-2xl overflow-hidden relative group cursor-pointer bg-gray-200 dark:bg-zinc-900">
+                        ${isVideo
+                            ? `<video src="${post.video}" muted loop playsinline onmouseover="this.play()" onmouseout="this.pause()" class="w-full h-full object-cover"></video>
+                               <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold">▶ Video</span>`
+                            : `<img src="${post.image}" onerror="this.src='${FALLBACK_PHOTO}'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">`
+                        }
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 text-white font-bold text-sm pointer-events-none">
+                            <span>❤️ ${post.likes}</span>
+                            <span>💬 ${post.comments.length}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleExploreSearch(query) {
+            const resultsBox = document.getElementById('search-users-results');
+            const q = query.trim().toLowerCase();
+            if (!q) {
+                resultsBox.innerHTML = '';
+                return;
+            }
+            const matched = appState.users.filter(u => !u.banned && (u.username.toLowerCase().includes(q) || u.fullName.toLowerCase().includes(q)));
+            if (matched.length === 0) {
+                resultsBox.innerHTML = `<p class="text-xs text-gray-500 text-center py-2">Foydalanuvchi topilmadi</p>`;
+                return;
+            }
+            resultsBox.innerHTML = matched.map(u => `
+                <div class="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl p-3 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <img src="${u.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-10 h-10 rounded-full object-cover">
+                        <div>
+                            <p class="text-sm font-semibold flex items-center gap-1">${u.username} ${u.verified ? getVerifiedBadgeSVG('w-3.5 h-3.5') : ''}</p>
+                            <p class="text-xs text-gray-500">${u.fullName}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleFollow('${u.id}'); handleExploreSearch('${query}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${u.isFollowing ? 'bg-gray-100 dark:bg-zinc-800' : 'bg-insta-blue text-white'}">
+                        ${u.isFollowing ? "Obuna bo'lingan" : "Obuna bo'lish"}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ================= REELS =================
+        function navigateReel(direction) {
+            const total = appState.reels.length;
+            currentReelIndex = (currentReelIndex + direction + total) % total;
+            renderReels();
+        }
+
+        function toggleReelLike(reelId) {
+            const reel = appState.reels.find(r => r.id === reelId);
+            if (!reel) return;
+            reel.liked = !reel.liked;
+            reel.likes += reel.liked ? 1 : -1;
+            saveState();
+            renderReels();
+        }
+
+        function toggleReelMute() {
+            reelsMuted = !reelsMuted;
+            const vid = document.getElementById('active-reel-video');
+            if (vid) vid.muted = reelsMuted;
+            renderReels();
+        }
+
+        function addReelComment(e, reelId) {
+            e.preventDefault();
+            const input = document.getElementById(`reel-comment-input-${reelId}`);
+            const text = input.value.trim();
+            if (!text) return;
+            const reel = appState.reels.find(r => r.id === reelId);
+            if (reel) {
+                reel.comments.push({ username: appState.currentUser.username, text });
+                saveState();
+                renderReels();
+                showToast("Reelga izoh qo'shildi 💬");
+            }
+        }
+
+        function renderReels() {
+            const container = document.getElementById('reels-container');
+            if (!container) return;
+            const reel = appState.reels[currentReelIndex] || appState.reels[0];
+            if (!reel) return;
+
+            container.innerHTML = `
+                <div class="h-[620px] rounded-3xl bg-black flex flex-col justify-between text-white shadow-2xl relative overflow-hidden border border-zinc-800">
+                    <video id="active-reel-video" src="${reel.video}" class="absolute inset-0 w-full h-full object-cover" autoplay loop ${reelsMuted ? 'muted' : ''} playsinline onclick="this.paused ? this.play() : this.pause()"></video>
+                    <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/85 pointer-events-none"></div>
+
+                    <div class="relative z-10 p-4 flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-black/40 backdrop-blur-md text-xs font-semibold">Reels (${currentReelIndex + 1}/${appState.reels.length})</span>
+                        <button onclick="toggleReelMute()" class="px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md text-xs font-semibold flex items-center gap-1.5 transition-colors">
+                            ${reelsMuted ? '🔇 Ovozni yoqish' : '🔊 Ovoz yoqilgan'}
+                        </button>
+                    </div>
+
+                    <div class="relative z-10 p-4 space-y-3">
+                        <div class="flex items-end justify-between gap-3">
+                            <div class="space-y-2 flex-1 min-w-0">
+                                <div class="flex items-center gap-2.5">
+                                    <img src="${reel.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-9 h-9 rounded-full object-cover border border-white/60">
+                                    <span class="font-bold text-sm">@${reel.username}</span>
+                                    ${getVerifiedBadgeSVG('w-4 h-4')}
+                                </div>
+                                <p class="text-sm font-medium leading-snug">${reel.title}</p>
+                            </div>
+
+                            <div class="flex flex-col items-center gap-4 shrink-0">
+                                <button onclick="toggleReelLike('${reel.id}')" class="flex flex-col items-center gap-1 group">
+                                    <div class="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform ${reel.liked ? 'text-red-500' : 'text-white'}">
+                                        <svg class="w-6 h-6" fill="${reel.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                                    </div>
+                                    <span class="text-xs font-bold">${reel.likes.toLocaleString()}</span>
+                                </button>
+
+                                <button onclick="document.getElementById('reel-comment-input-${reel.id}').focus()" class="flex flex-col items-center gap-1 group">
+                                    <div class="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                    </div>
+                                    <span class="text-xs font-bold">${reel.comments.length}</span>
+                                </button>
+
+                                <button onclick="showToast('Reel havolasi nusxalandi 🔗', 'success')" class="w-11 h-11 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center hover:scale-110 transition-transform">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-white/15 space-y-2">
+                            ${reel.comments.slice(-2).map(c => `<p class="text-xs text-white/90"><span class="font-bold mr-1">${c.username}</span>${c.text}</p>`).join('')}
+                            <form onsubmit="addReelComment(event, '${reel.id}')" class="flex items-center gap-2">
+                                <input type="text" id="reel-comment-input-${reel.id}" placeholder="Reelga izoh yozing..." class="flex-1 px-3.5 py-2 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs text-white placeholder-white/70 focus:outline-none">
+                                <button type="submit" class="px-3.5 py-2 rounded-full bg-insta-pink text-white text-xs font-bold">Yuborish</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ================= XABARLAR =================
+        function renderChatList() {
+            const list = document.getElementById('chat-users-list');
+            if (!list) return;
+            const chatUsers = appState.users.filter(u => u.id !== appState.currentUser.id && !u.banned);
+
+            list.innerHTML = chatUsers.map(u => {
+                const msgs = appState.chats[u.id] || [];
+                const lastMsg = msgs.length ? msgs[msgs.length - 1].text : 'Suhbatni boshlang...';
+                const isActive = u.id === activeChatUserId;
+                return `
+                    <button onclick="selectChatUser('${u.id}')" class="w-full p-3.5 flex items-center gap-3 text-left hover:bg-gray-50 dark:hover:bg-zinc-900 transition-colors ${isActive ? 'bg-gray-100 dark:bg-zinc-900' : ''}">
+                        <img src="${u.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-11 h-11 rounded-full object-cover shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-sm truncate flex items-center gap-1">${u.fullName} ${u.verified ? getVerifiedBadgeSVG('w-3.5 h-3.5') : ''}</p>
+                            <p class="text-xs text-gray-500 truncate">${lastMsg}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectChatUser(userId) {
+            activeChatUserId = userId;
+            const user = getUserById(userId);
+            document.getElementById('active-chat-avatar').src = user.avatar;
+            document.getElementById('active-chat-name').textContent = user.fullName;
+
+            if (window.innerWidth < 640) {
+                document.getElementById('chat-list-pane').classList.add('hidden');
+                document.getElementById('chat-window-pane').classList.remove('hidden');
+                document.getElementById('chat-window-pane').classList.add('flex');
+            }
+
+            renderChatList();
+            renderChatMessages();
+        }
+
+        function closeMobileChat() {
+            document.getElementById('chat-list-pane').classList.remove('hidden');
+            document.getElementById('chat-window-pane').classList.add('hidden');
+            document.getElementById('chat-window-pane').classList.remove('flex');
+        }
+
+        function renderChatMessages() {
+            const area = document.getElementById('chat-messages-area');
+            if (!area) return;
+            const msgs = appState.chats[activeChatUserId] || [];
+
+            if (msgs.length === 0) {
+                area.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-gray-400">Hali xabarlar yo'q. Birinchi bo'lib yozing!</div>`;
+                return;
+            }
+
+            area.innerHTML = msgs.map(m => {
+                const isMe = m.sender === 'me';
+                return `
+                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                        <div class="max-w-[75%] px-4 py-2.5 rounded-2xl text-sm ${isMe ? 'bg-insta-blue text-white rounded-br-sm' : 'bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-bl-sm'}">
+                            <p>${m.text}</p>
+                            <span class="block text-[10px] mt-1 ${isMe ? 'text-blue-100 text-right' : 'text-gray-400'}">${m.time}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!appState.chats[activeChatUserId]) appState.chats[activeChatUserId] = [];
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            appState.chats[activeChatUserId].push({ sender: 'me', text, time: timeStr });
+            input.value = '';
+            saveState();
+            renderChatMessages();
+            renderChatList();
+
+            setTimeout(() => {
+                const replies = ['Ajoyib fikr! 👍', "Albatta, tez orada ko'rishamiz 😊", 'Rahmat katta!', "Juda zo'r chiqibdi 🔥"];
+                const replyText = replies[Math.floor(Math.random() * replies.length)];
+                appState.chats[activeChatUserId].push({ sender: 'them', text: replyText, time: timeStr });
+                saveState();
+                renderChatMessages();
+                renderChatList();
+            }, 900);
+        }
+
+        // ================= BILDIRISHNOMALAR =================
+        function renderNotifications() {
+            const list = document.getElementById('notifications-list');
+            if (!list) return;
+            list.innerHTML = appState.notifications.map(n => `
+                <div class="flex items-center justify-between p-3 rounded-xl ${n.unread ? 'bg-blue-50/60 dark:bg-blue-950/20' : ''}">
+                    <p class="text-sm">${n.text}</p>
+                    <span class="text-xs text-gray-400 shrink-0 ml-3">${n.time}</span>
+                </div>
+            `).join('');
+        }
+
+        function markAllNotificationsRead() {
+            appState.notifications.forEach(n => n.unread = false);
+            saveState();
+            renderNotifications();
+            showToast("Barcha bildirishnomalar o'qildi");
+        }
+
+        // ================= PROFIL SAHIFASI =================
+        function renderProfileHeader() {
+            const u = appState.currentUser;
+            const myPosts = appState.posts.filter(p => p.userId === u.id);
+
+            document.getElementById('sidebar-avatar').src = u.avatar;
+            document.getElementById('mobile-nav-avatar').src = u.avatar;
+            document.getElementById('right-profile-avatar').src = u.avatar;
+            document.getElementById('right-profile-username').textContent = u.username;
+            document.getElementById('right-profile-fullname').textContent = u.fullName;
+            document.getElementById('right-profile-verified').innerHTML = u.verified ? getVerifiedBadgeSVG('w-3.5 h-3.5') : '';
+
+            document.getElementById('profile-page-avatar').src = u.avatar;
+            document.getElementById('profile-page-username').textContent = u.username;
+            document.getElementById('profile-page-verified').innerHTML = u.verified ? getVerifiedBadgeSVG('w-5 h-5') : '';
+            document.getElementById('profile-page-fullname').textContent = u.fullName;
+            document.getElementById('profile-page-bio').textContent = u.bio;
+            document.getElementById('profile-posts-count').textContent = myPosts.length;
+            document.getElementById('profile-followers-count').textContent = u.followers.toLocaleString();
+            document.getElementById('profile-following-count').textContent = u.following.toLocaleString();
+        }
+
+        function switchProfileTab(tab) {
+            activeProfileTab = tab;
+            const postsBtn = document.getElementById('tab-profile-posts');
+            const savedBtn = document.getElementById('tab-profile-saved');
+
+            if (tab === 'posts') {
+                postsBtn.className = 'pb-3 border-b-2 border-gray-900 dark:border-white font-semibold text-sm flex items-center gap-2';
+                savedBtn.className = 'pb-3 border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 font-semibold text-sm flex items-center gap-2';
+            } else {
+                savedBtn.className = 'pb-3 border-b-2 border-gray-900 dark:border-white font-semibold text-sm flex items-center gap-2';
+                postsBtn.className = 'pb-3 border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 font-semibold text-sm flex items-center gap-2';
+            }
+            renderProfileGrid();
+        }
+
+        function renderProfileGrid() {
+            const grid = document.getElementById('profile-posts-grid');
+            if (!grid) return;
+            const items = activeProfileTab === 'posts'
+                ? appState.posts.filter(p => p.userId === appState.currentUser.id)
+                : appState.posts.filter(p => p.saved);
+
+            if (items.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-gray-400">Hozircha bu bo'limda postlar mavjud emas.</div>`;
+                return;
+            }
+
+            grid.innerHTML = items.map(post => {
+                const isVideo = post.mediaType === 'video' && post.video;
+                return `
+                    <div class="aspect-square rounded-2xl overflow-hidden relative group bg-gray-100 dark:bg-zinc-900">
+                        ${isVideo
+                            ? `<video src="${post.video}" muted loop playsinline class="w-full h-full object-cover"></video>
+                               <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-bold">▶ Video</span>`
+                            : `<img src="${post.image}" onerror="this.src='${FALLBACK_PHOTO}'" class="w-full h-full object-cover">`
+                        }
+                        <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4 text-white font-bold text-sm">
+                            <span>❤️ ${post.likes}</span>
+                            <span>💬 ${post.comments.length}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderProfile() {
+            renderProfileHeader();
+            renderProfileGrid();
+        }
+
+        function openEditProfileModal() {
+            document.getElementById('edit-fullname').value = appState.currentUser.fullName;
+            document.getElementById('edit-username').value = appState.currentUser.username;
+            document.getElementById('edit-bio').value = appState.currentUser.bio;
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        function closeEditProfileModal() {
+            document.getElementById('edit-profile-modal').classList.add('hidden');
+        }
+
+        function saveProfileChanges(e) {
+            e.preventDefault();
+            appState.currentUser.fullName = document.getElementById('edit-fullname').value.trim();
+            appState.currentUser.username = document.getElementById('edit-username').value.trim();
+            appState.currentUser.bio = document.getElementById('edit-bio').value.trim();
+
+            const uInList = appState.users.find(u => u.id === appState.currentUser.id);
+            if (uInList) {
+                uInList.fullName = appState.currentUser.fullName;
+                uInList.username = appState.currentUser.username;
+            }
+
+            saveState();
+            closeEditProfileModal();
+            renderAll();
+            showToast("Profil ma'lumotlari yangilandi! ✅", 'success');
+        }
+
+        // ================= ADMIN PANEL FUNKSIYALARI =================
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-subview').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`admin-sub-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 whitespace-nowrap';
+            });
+            const activeBtn = document.getElementById(`admin-tab-${tabName}`);
+            activeBtn.className = 'admin-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap';
+
+            renderAdminAll();
+        }
+
+        function renderAdminAll() {
+            document.getElementById('stat-total-users').textContent = appState.users.length;
+            document.getElementById('stat-total-posts').textContent = appState.posts.length;
+            document.getElementById('stat-verified-users').textContent = appState.users.filter(u => u.verified).length;
+
+            document.getElementById('admin-logs-list').innerHTML = appState.adminLogs.map(log => `
+                <div class="flex items-start justify-between gap-2 pb-2 border-b border-gray-100 dark:border-zinc-900 last:border-0">
+                    <span class="text-gray-700 dark:text-zinc-300">• ${log.text}</span>
+                    <span class="text-[10px] text-gray-400 shrink-0">${log.time}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('admin-ann-title').value = appState.announcement.title || '';
+            document.getElementById('admin-ann-text').value = appState.announcement.text || '';
+
+            renderAdminUsers();
+            renderAdminPosts();
+        }
+
+        function renderAdminUsers() {
+            const tbody = document.getElementById('admin-users-tbody');
+            if (!tbody) return;
+            const query = (document.getElementById('admin-user-search')?.value || '').toLowerCase();
+            const filtered = appState.users.filter(u => u.username.toLowerCase().includes(query) || u.fullName.toLowerCase().includes(query));
+
+            tbody.innerHTML = filtered.map(u => `
+                <tr class="hover:bg-gray-50 dark:hover:bg-zinc-900/40">
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-3">
+                            <img src="${u.avatar}" onerror="this.src='${FALLBACK_AVATAR}'" class="w-9 h-9 rounded-full object-cover">
+                            <div>
+                                <p class="font-semibold flex items-center gap-1">
+                                    ${u.username}
+                                    ${u.verified ? getVerifiedBadgeSVG('w-3.5 h-3.5') : ''}
+                                </p>
+                                <p class="text-xs text-gray-500">${u.fullName}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 font-medium">${u.followers.toLocaleString()}</td>
+                    <td class="py-3.5 px-4">
+                        ${u.banned
+                            ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400">Bloklangan</span>'
+                            : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">Faol</span>'
+                        }
+                    </td>
+                    <td class="py-3.5 px-4 text-right space-x-1.5">
+                        <button onclick="adminToggleVerify('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 hover:bg-blue-100">
+                            ${u.verified ? 'Galochkani olish' : '☑️ Tasdiqlash'}
+                        </button>
+                        ${u.id !== appState.currentUser.id ? `
+                            <button onclick="adminToggleBan('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold ${u.banned ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}">
+                                ${u.banned ? 'Blokdan ochish' : 'Bloklash'}
+                            </button>
+                            <button onclick="adminDeleteUser('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-600 hover:bg-red-100">
+                                O'chirish
+                            </button>
+                        ` : '<span class="text-[11px] text-gray-400 italic ml-1">(Siz)</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function adminToggleVerify(userId) {
+            const u = appState.users.find(user => user.id === userId);
+            if (!u) return;
+            u.verified = !u.verified;
+            if (u.id === appState.currentUser.id) {
+                appState.currentUser.verified = u.verified;
+            }
+            addAdminLog(`@${u.username} tasdiqlash holati o'zgartirildi: ${u.verified ? 'Tasdiqlandi' : 'Olib tashlandi'}`);
+            saveState();
+            renderAll();
+            renderAdminAll();
+            showToast(u.verified ? `@${u.username} rasmiy tasdiqlandi! ☑️` : `Tasdiqlash belgisi olib tashlandi`);
+        }
+
+        function adminToggleBan(userId) {
+            const u = appState.users.find(user => user.id === userId);
+            if (!u) return;
+            u.banned = !u.banned;
+            addAdminLog(`@${u.username} ${u.banned ? 'bloklandi' : 'blokdan chiqarildi'}`);
+            saveState();
+            renderAll();
+            renderAdminAll();
+            showToast(u.banned ? `@${u.username} bloklandi 🚫` : `@${u.username} faollashtirildi ✅`);
+        }
+
+        function adminDeleteUser(userId) {
+            const u = appState.users.find(user => user.id === userId);
+            if (!u) return;
+            appState.users = appState.users.filter(user => user.id !== userId);
+            appState.posts = appState.posts.filter(p => p.userId !== userId);
+            addAdminLog(`@${u.username} tizimdan o'chirildi`);
+            saveState();
+            renderAll();
+            renderAdminAll();
+            showToast("Foydalanuvchi o'chirildi");
+        }
+
+        function adminAddUser(e) {
+            e.preventDefault();
+            const username = document.getElementById('new-user-username').value.trim().replace(/\s+/g, '_').toLowerCase();
+            const fullName = document.getElementById('new-user-fullname').value.trim();
+            const verified = document.getElementById('new-user-verified').value === 'true';
+
+            const randomAvatar = REAL_AVATARS[Math.floor(Math.random() * REAL_AVATARS.length)];
+
+            const newUser = {
+                id: 'u_' + Date.now(),
+                username,
+                fullName,
+                avatar: randomAvatar,
+                verified,
+                banned: false,
+                followers: Math.floor(Math.random() * 500) + 50,
+                isFollowing: false
+            };
+
+            appState.users.push(newUser);
+            addAdminLog(`Yangi foydalanuvchi qo'shildi: @${username}`);
+            saveState();
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-fullname').value = '';
+            renderAll();
+            renderAdminAll();
+            showToast(`@${username} muvaffaqiyatli yaratildi!`, 'success');
+        }
+
+        function renderAdminPosts() {
+            const container = document.getElementById('admin-posts-list');
+            if (!container) return;
+            container.innerHTML = appState.posts.map(post => {
+                const author = post.isSponsored ? { username: post.brandName } : getUserById(post.userId);
+                const isVideo = post.mediaType === 'video' && post.video;
+                return `
+                    <div class="border border-gray-200 dark:border-zinc-800 rounded-2xl p-3.5 flex items-center gap-4">
+                        ${isVideo
+                            ? `<video src="${post.video}" muted class="w-20 h-20 rounded-xl object-cover shrink-0 bg-black"></video>`
+                            : `<img src="${post.image}" onerror="this.src='${FALLBACK_PHOTO}'" class="w-20 h-20 rounded-xl object-cover shrink-0">`
+                        }
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="font-bold text-sm truncate">@${author.username}</span>
+                                ${isVideo ? '<span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-semibold">Video</span>' : ''}
+                                ${post.pinned ? '<span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">Qadalgan</span>' : ''}
+                                ${post.isSponsored ? '<span class="text-[10px] bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full font-semibold">Reklama</span>' : ''}
+                            </div>
+                            <p class="text-xs text-gray-500 line-clamp-2 mb-2.5">${post.caption}</p>
+                            <div class="flex items-center gap-2">
+                                <button onclick="adminTogglePinPost('${post.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600">
+                                    ${post.pinned ? 'Qadashni olish' : '📌 Yuqoriga qadash'}
+                                </button>
+                                <button onclick="adminDeletePost('${post.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-950/60 text-red-600">
+                                    🗑️ O'chirish
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function adminTogglePinPost(postId) {
+            const post = appState.posts.find(p => p.id === postId);
+            if (!post) return;
+            post.pinned = !post.pinned;
+            addAdminLog(`Post (${post.id}) ${post.pinned ? 'lentaning yuqorisiga qadaldi' : 'qadashdan olindi'}`);
+            saveState();
+            renderAll();
+            renderAdminAll();
+            showToast(post.pinned ? 'Post lentaning eng yuqorisiga qadaldi 📌' : 'Post qadashdan olindi');
+        }
+
+        function adminDeletePost(postId) {
+            appState.posts = appState.posts.filter(p => p.id !== postId);
+            addAdminLog(`Post (${postId}) admin tomonidan o'chirildi`);
+            saveState();
+            renderAll();
+            renderAdminAll();
+            showToast("Post o'chirib tashlandi 🗑️");
+        }
+
+        function adminSaveAnnouncement(e) {
+            e.preventDefault();
+            const title = document.getElementById('admin-ann-title').value.trim();
+            const text = document.getElementById('admin-ann-text').value.trim();
+            if (!title || !text) return;
+
+            appState.announcement = { active: true, title, text };
+            addAdminLog(`Yangi tizim e'loni joylandi: "${title}"`);
+            saveState();
+            renderAnnouncementBanner();
+            renderAdminAll();
+            showToast("E'lon banneri barcha foydalanuvchilarga ko'rsatildi! 📢", 'success');
+        }
+
+        function adminClearAnnouncement() {
+            appState.announcement.active = false;
+            saveState();
+            renderAnnouncementBanner();
+            showToast("E'lon banneri olib tashlandi");
+        }
+
+        function adminCreateSponsoredPost(e) {
+            e.preventDefault();
+            const brandName = document.getElementById('ad-brand-name').value.trim();
+            const image = document.getElementById('ad-image-preset').value;
+            const caption = document.getElementById('ad-caption').value.trim();
+
+            appState.posts.unshift({
+                id: 'ad_' + Date.now(),
+                userId: 'sponsored',
+                brandName,
+                image,
+                caption,
+                likes: 312,
+                liked: false,
+                saved: false,
+                pinned: false,
+                isSponsored: true,
+                timeAgo: 'Homiy',
+                comments: []
+            });
+
+            addAdminLog(`Yangi reklama posti yaratildi: ${brandName}`);
+            saveState();
+            document.getElementById('ad-brand-name').value = '';
+            document.getElementById('ad-caption').value = '';
+            renderAll();
+            renderAdminAll();
+            showToast("Reklama posti foydalanuvchilar lentasiga qo'shildi! 🚀", 'success');
+        }
+
+        // ================= BARCHASINI ISHGA TUSHIRISH =================
+        function renderAll() {
+            if (!isValidState(appState)) return;
+            renderAnnouncementBanner();
+            renderStories();
+            renderFeed();
+            renderSuggestions();
+            renderProfile();
+            renderExplore();
+            renderReels();
+            renderChatList();
+            renderChatMessages();
+            renderNotifications();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initDatabase();
+            renderAll();
+            switchView('home');
+        });
+    </script>
+</body>
+</html>
